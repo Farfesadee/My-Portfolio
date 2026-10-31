@@ -10,6 +10,7 @@ import Contact from "./pages/Contact";
 import About from "./pages/About";
 import Projects from "./pages/Projects";
 import Admin from "./pages/Admin";
+import PrizeClaim from "./pages/PrizeClaim";
 import ChatbotWidget from "./components/ChatbotWidget";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
@@ -34,6 +35,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/prize" element={<PrizeClaim />} />
       </Routes>
 
       <Footer />
