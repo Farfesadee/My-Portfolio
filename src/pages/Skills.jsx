@@ -1,147 +1,157 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
+import { Link } from "react-router-dom";
+import { currently, focusStack, profile, skillGroups } from "../data/profile";
+import Reveal from "../components/Reveal";
+import SectionHeading from "../components/SectionHeading";
+import { ArrowRight, ArrowUpRight } from "../components/icons";
 
-const skillCategories = [
-  {
-    label: "Frontend",
-    color: "bg-blue-500",
-    glow: "shadow-blue-500/30",
-    skills: [
-      { name: "React", level: 85 },
-      { name: "JavaScript", level: 80 },
-      { name: "TailwindCSS", level: 90 },
-      { name: "HTML & CSS", level: 95 },
-    ],
-  },
-  {
-    label: "Backend",
-    color: "bg-green-500",
-    glow: "shadow-green-500/30",
-    skills: [
-      { name: "Python", level: 82 },
-      { name: "FastAPI", level: 78 },
-      { name: "MySQL", level: 75 },
-    ],
-  },
-  {
-    label: "Tools & AI",
-    color: "bg-purple-500",
-    glow: "shadow-purple-500/30",
-    skills: [
-      { name: "Git & GitHub", level: 85 },
-      { name: "AI / ML", level: 70 },
-      { name: "REST APIs", level: 80 },
-    ],
-  },
-];
-
-function SkillBar({ name, level, color }) {
-  const barRef = useRef(null);
-
-  useEffect(() => {
-    const el = barRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          el.style.width = `${level}%`;
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.3 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [level]);
-
-  return (
-    <div className="mb-5">
-      <div className="flex justify-between mb-1.5">
-        <span className="text-sm font-medium text-gray-200">{name}</span>
-        <span className="text-xs text-gray-400">{level}%</span>
-      </div>
-      <div className="w-full bg-gray-700/60 rounded-full h-2.5">
-        <div
-          ref={barRef}
-          style={{ width: "0%" }}
-          className={`h-2.5 rounded-full ${color} transition-all duration-1000 ease-out`}
-        />
-      </div>
-    </div>
-  );
-}
-
-const techBadges = [
-  { icon: "⚛️", name: "React" },
-  { icon: "🟨", name: "JavaScript" },
-  { icon: "🐍", name: "Python" },
-  { icon: "⚡", name: "FastAPI" },
-  { icon: "🎨", name: "TailwindCSS" },
-  { icon: "🗄️", name: "MySQL" },
-  { icon: "🤖", name: "AI / ML" },
-  { icon: "🔧", name: "Git & GitHub" },
-  { icon: "🌐", name: "HTML & CSS" },
-  { icon: "🔌", name: "REST APIs" },
-];
+const tagStyles = {
+  Core: "border-mint/30 bg-mint/[0.08] text-mint",
+  Production: "border-ice/25 bg-ice/[0.07] text-ice",
+  Working: "border-line-strong bg-surface-2 text-fog",
+  Daily: "border-line-strong bg-surface-2 text-fog",
+};
 
 export default function Skills() {
   return (
-    <section className="min-h-screen bg-gray-900 py-24">
-      <div className="max-w-6xl mx-auto px-6">
+    <div className="pt-28">
+      <section className="container-page pb-16">
+        <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <div>
+            <p className="eyebrow">Capabilities</p>
+            <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-chalk sm:text-5xl">
+              The stack behind
+              <br />
+              <span className="text-mint">shipped systems.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-fog">
+              Grouped by where each tool has actually been used: production
+              delivery, AI system design, or working knowledge. No arbitrary
+              percentage bars.
+            </p>
+          </div>
 
-        {/* Header */}
-        <div className="text-center mb-16">
-          <p className="text-green-400 font-medium tracking-widest uppercase text-sm mb-3">What I Work With</p>
-          <h1 className="text-4xl md:text-5xl font-bold text-white">
-            Skills & Technologies
-          </h1>
-          <p className="mt-4 text-gray-400 max-w-lg mx-auto">
-            A curated set of tools and technologies I use to build fast, clean, and scalable software.
+          <div className="rounded-2xl border border-line bg-surface/60 p-5">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-fog">
+              Current focus
+            </p>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-chalk">
+              {profile.focus}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Core stack --------------------------------------------------------- */}
+      <section className="border-y border-line bg-surface/40 py-14">
+        <div className="container-page">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-fog">
+            Core stack
           </p>
+          <div className="mt-6 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            {focusStack.map((item, index) => (
+              <Reveal
+                key={item.name}
+                delay={index * 50}
+                className="bg-ink/70 p-5"
+              >
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-mint/80">
+                  {item.context}
+                </p>
+                <h2 className="mt-2.5 font-display text-[15px] font-semibold leading-snug text-chalk">
+                  {item.name}
+                </h2>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-fog">
+                  {item.detail}
+                </p>
+              </Reveal>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* Tech badges */}
-        <div className="flex flex-wrap justify-center gap-3 mb-16">
-          {techBadges.map((t) => (
-            <span
-              key={t.name}
-              className="flex items-center gap-2 bg-gray-800 border border-gray-700 hover:border-green-500/50 hover:bg-gray-700 text-gray-200 text-sm font-medium px-4 py-2 rounded-full transition-all duration-200 cursor-default"
-            >
-              <span>{t.icon}</span>
-              {t.name}
-            </span>
-          ))}
-        </div>
+      {/* Skill groups ------------------------------------------------------- */}
+      <section className="container-page py-20">
+        <Reveal>
+          <SectionHeading
+            eyebrow="Toolkit"
+            title="Skills by area"
+            description="Every group below maps to work delivered in a project, a fellowship, or a client system."
+          />
+        </Reveal>
 
-        {/* Skill category cards with progress bars */}
-        <div className="grid md:grid-cols-3 gap-8">
-          {skillCategories.map((cat) => (
-            <div
-              key={cat.label}
-              className={`bg-gray-800/60 border border-gray-700/60 rounded-2xl p-6 shadow-xl ${cat.glow} hover:border-gray-600 transition-all duration-300`}
-            >
-              <div className="flex items-center gap-3 mb-6">
-                <div className={`w-3 h-3 rounded-full ${cat.color}`} />
-                <h2 className="text-lg font-bold text-white">{cat.label}</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
+          {skillGroups.map((group, index) => (
+            <Reveal key={group.title} delay={(index % 2) * 60}>
+              <div className="h-full rounded-2xl border border-line bg-surface/60 p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="font-display text-lg font-semibold text-chalk">
+                    {group.title}
+                  </h3>
+                  <span
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                      tagStyles[group.tag] || tagStyles.Working
+                    }`}
+                  >
+                    {group.tag}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-[13px] leading-relaxed text-fog">
+                  {group.description}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {group.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-md border border-line bg-surface-2/70 px-2.5 py-1 text-[11.5px] text-chalk/85 transition-colors hover:border-line-strong"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
               </div>
-              {cat.skills.map((s) => (
-                <SkillBar key={s.name} name={s.name} level={s.level} color={cat.color} />
-              ))}
-            </div>
+            </Reveal>
           ))}
         </div>
+      </section>
 
-        {/* Currently learning */}
-        <div className="mt-16 text-center">
-          <p className="text-gray-400 text-sm">
-            🚀 Currently deepening expertise in{" "}
-            <span className="text-green-400 font-medium">AI/ML</span>,{" "}
-            <span className="text-green-400 font-medium">system design</span>, and{" "}
-            <span className="text-green-400 font-medium">cloud deployment</span>.
-          </p>
-        </div>
-
-      </div>
-    </section>
+      {/* Currently ---------------------------------------------------------- */}
+      <section className="container-page pb-20">
+        <Reveal>
+          <div className="grid gap-8 rounded-2xl border border-line bg-surface p-7 sm:p-10 md:grid-cols-[0.9fr_1.1fr]">
+            <div>
+              <p className="eyebrow">In progress</p>
+              <h2 className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight text-chalk sm:text-3xl">
+                What I am sharpening now
+              </h2>
+              <Link
+                to="/contact"
+                className="group mt-6 inline-flex items-center gap-2 text-[13px] font-medium text-mint transition-colors hover:text-[#7ff0c6]"
+              >
+                Talk about a role or project
+                <ArrowRight
+                  size={14}
+                  className="transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            </div>
+            <ul className="space-y-4">
+              {currently.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-3 border-b border-line pb-4 text-[13.5px] leading-relaxed text-fog last:border-0 last:pb-0"
+                >
+                  <ArrowUpRight
+                    size={14}
+                    className="mt-1 shrink-0 text-mint/70"
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
+      </section>
+    </div>
   );
 }

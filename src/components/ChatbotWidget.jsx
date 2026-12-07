@@ -1,310 +1,266 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SYSTEM_PROMPT } from "../data/knowledgeBase";
 import { useProjects } from "../hooks/useProjects";
+import { profile } from "../data/profile";
+import { ArrowRight, ChatIcon, CloseIcon, MailIcon } from "./icons";
 
-// ─── Backend API base URL ─────────────────────────────────────────────────────
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
-// ─── Starter suggestions ──────────────────────────────────────────────────────
-const STARTER_QUESTIONS = [
-  "Who is Omodolapo?",
-  "What tech does he use?",
-  "What projects has he built?",
-  "Is he available for hire?",
+const GREETING =
+  "Hi, I'm Odushile's portfolio assistant. Ask me about his AI work, stack, or availability.";
+
+const SUGGESTIONS = [
+  "What AI systems has he shipped?",
+  "Which tools does he use daily?",
+  "Is he open to a junior role?",
 ];
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-const BotIcon = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect x="3" y="8" width="18" height="12" rx="4" fill="currentColor" opacity="0.15"/>
-    <rect x="5" y="10" width="14" height="8" rx="3" fill="currentColor"/>
-    <circle cx="9" cy="14" r="1.5" fill="#0d1117"/>
-    <circle cx="15" cy="14" r="1.5" fill="#0d1117"/>
-    <rect x="10" y="16.5" width="4" height="1.5" rx="0.75" fill="#0d1117"/>
-    <rect x="11" y="4" width="2" height="4" rx="1" fill="currentColor"/>
-    <circle cx="8" cy="5" r="1" fill="currentColor" opacity="0.5"/>
-    <circle cx="16" cy="5" r="1" fill="currentColor" opacity="0.5"/>
-  </svg>
-);
-
-const SendIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="22" y1="2" x2="11" y2="13"/>
-    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-  </svg>
-);
-
-const CloseIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-    <line x1="18" y1="6" x2="6" y2="18"/>
-    <line x1="6" y1="6" x2="18" y2="18"/>
-  </svg>
-);
-
-// ─── Typing indicator ─────────────────────────────────────────────────────────
-function TypingDots() {
-  return (
-    <div className="flex items-center gap-1 px-4 py-3">
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="w-2 h-2 rounded-full bg-green-400"
-          style={{ animation: `chatbotDot 1.2s ease-in-out ${i * 0.2}s infinite` }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ─── Message bubble ───────────────────────────────────────────────────────────
-function Message({ msg }) {
-  const isUser = msg.role === "user";
-  return (
-    <div className={`flex items-end gap-2 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
-      {/* Bot avatar */}
-      {!isUser && (
-        <div className="w-7 h-7 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center flex-shrink-0 text-green-400">
-          <BotIcon size={14} />
-        </div>
-      )}
-
-      <div
-        className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-          isUser
-            ? "bg-green-500 text-gray-900 font-medium rounded-br-sm"
-            : "bg-gray-700/80 text-gray-100 rounded-bl-sm"
-        }`}
-      >
-        {msg.content}
-      </div>
-    </div>
-  );
-}
-
-// ─── Main chatbot component ───────────────────────────────────────────────────
 export default function ChatbotWidget() {
-  const [open, setOpen] = useState(false);
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content: "👋 Hi! I'm Farfesadee, Omodolapo's personal AI assistant.\n\nAsk me anything about his skills, projects, or how to work with him!",
-    },
-  ]);
-  const [loading, setLoading] = useState(false);
-  const [, setError] = useState("");
-  const [showStarters, setShowStarters] = useState(true);
-
   const { projects } = useProjects();
-  const bottomRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([
+    { id: "greeting", role: "assistant", content: GREETING },
+  ]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
   const inputRef = useRef(null);
+  const listRef = useRef(null);
 
-  // Auto-scroll to latest message
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
-
-  // Focus input when opened
-  useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 100);
+    if (!open) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
   }, [open]);
 
-  // Build a dynamic system prompt that includes latest projects from the store
-  const buildSystemPrompt = () => {
-    const projectList = projects
-      .map((p, i) => `${i + 1}. **${p.title}** — ${p.description} (Stack: ${(p.tech || []).join(", ")})`)
-      .join("\n");
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, busy, open]);
 
-    return (
-      SYSTEM_PROMPT +
-      `\n\n## Current Projects (live from portfolio, ${projects.length} total)\n${projectList}`
-    );
-  };
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  const sendMessage = async (text) => {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
+  const projectContext = projects
+    .map(
+      (project) =>
+        `- ${project.title} (${project.category || "project"}, ${
+          project.year || "n/a"
+        }): ${project.description || ""} Stack: ${(project.tech || []).join(", ")}.`
+    )
+    .join("\n");
 
-    setShowStarters(false);
-    setError("");
+  const systemPrompt = `${SYSTEM_PROMPT}\n\nCURRENT PROJECT CATALOGUE\n${projectContext}`;
+
+  const send = async (rawText) => {
+    const content = rawText.trim();
+    if (!content || busy) return;
+
+    const userMessage = { id: `u-${Date.now()}`, role: "user", content };
+    const nextMessages = [...messages, userMessage];
+
+    setMessages(nextMessages);
     setInput("");
-
-    const userMsg = { role: "user", content: trimmed };
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setLoading(true);
+    setError("");
+    setBusy(true);
 
     try {
+      const history = nextMessages
+        .filter((message) => message.id !== "greeting")
+        .slice(-10)
+        .map(({ role, content: text }) => ({ role, content: text }));
+
       const response = await fetch(`${API_BASE_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: newMessages.slice(-8),
-          system_prompt: buildSystemPrompt(),
-        }),
+        body: JSON.stringify({ messages: history, system_prompt: systemPrompt }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData?.detail || `Server error ${response.status}`);
+        throw new Error(
+          data.detail || "The assistant is unavailable right now."
+        );
       }
 
-      const data = await response.json();
-      const reply = data.reply || "I'm not sure how to answer that. Please reach out via the Contact page!";
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      const reply = String(data.reply || "").trim();
+      if (!reply) throw new Error("The assistant sent an empty reply.");
+
+      setMessages((prev) => [
+        ...prev,
+        { id: `a-${Date.now()}`, role: "assistant", content: reply },
+      ]);
     } catch (err) {
-      console.error("Chat error:", err);
-      const isOffline = err instanceof TypeError && err.message.includes("fetch");
-      const errMsg = isOffline
-        ? "⚠️ I can't reach the server right now. The backend may be offline — please try again shortly or contact Omodolapo directly via the Contact page."
-        : "Sorry, I ran into an issue. You can also reach Omodolapo directly via the Contact page.";
-      setError(isOffline ? "Backend offline" : "Something went wrong. Please try again.");
+      const message =
+        err instanceof TypeError
+          ? "The assistant service could not be reached."
+          : err.message || "Something went wrong.";
+
+      setError(message);
       setMessages((prev) => [
         ...prev,
         {
+          id: `e-${Date.now()}`,
           role: "assistant",
-          content: errMsg,
+          content: `I could not answer that right now. You can reach Odushile directly at ${profile.email}.`,
         },
       ]);
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage(input);
+      setBusy(false);
     }
   };
 
   return (
     <>
-      {/* Typing dot animation */}
-      <style>{`
-        @keyframes chatbotDot {
-          0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-          30% { transform: translateY(-6px); opacity: 1; }
-        }
-      `}</style>
-
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
-        {/* ─── Chat window ───────────────────────────────────────────────────── */}
-        {open && (
-          <div
-            className="w-[340px] sm:w-[380px] flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-gray-700/80"
-            style={{ maxHeight: "calc(100vh - 120px)", background: "#111827" }}
-          >
-            {/* Header */}
-            <div className="flex items-center gap-3 px-4 py-3.5 bg-gray-800/80 border-b border-gray-700/60 backdrop-blur-sm flex-shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-green-400 flex-shrink-0">
-                <BotIcon size={18} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-white text-sm leading-tight">Farfesadee — AI Assistant</p>
-                <p className="text-[11px] text-green-400 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block animate-pulse" />
-                  Powered by Groq · llama-3.3-70b
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Portfolio assistant"
+          className="fixed bottom-[88px] right-4 z-[60] flex max-h-[min(560px,calc(100vh-8rem))] w-[min(392px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_90px_-30px_rgba(0,0,0,1)] sm:right-5"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-line bg-surface-2/60 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 place-items-center rounded-lg border border-mint/25 bg-mint/[0.08] text-mint">
+                <ChatIcon size={16} />
+              </span>
+              <div>
+                <p className="font-display text-[13.5px] font-semibold leading-none text-chalk">
+                  Portfolio assistant
+                </p>
+                <p className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-fog">
+                  Answers from the CV
                 </p>
               </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="text-gray-500 hover:text-gray-300 transition-colors p-1 rounded-lg hover:bg-gray-700"
-                aria-label="Close chat"
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close assistant"
+              className="grid h-8 w-8 place-items-center rounded-lg text-fog transition-colors hover:text-chalk"
+            >
+              <CloseIcon size={17} />
+            </button>
+          </div>
+
+          <div
+            ref={listRef}
+            className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+            aria-live="polite"
+          >
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${
+                  message.role === "user" ? "justify-end" : "justify-start"
+                }`}
               >
-                <CloseIcon />
-              </button>
-            </div>
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 min-h-0">
-              {messages.map((msg, idx) => (
-                <Message key={idx} msg={msg} />
-              ))}
-              {loading && (
-                <div className="flex items-end gap-2">
-                  <div className="w-7 h-7 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center flex-shrink-0 text-green-400">
-                    <BotIcon size={14} />
-                  </div>
-                  <div className="bg-gray-700/80 rounded-2xl rounded-bl-sm">
-                    <TypingDots />
-                  </div>
+                <div
+                  className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                    message.role === "user"
+                      ? "bg-mint/12 text-chalk"
+                      : "border border-line bg-surface-2/70 text-fog"
+                  }`}
+                >
+                  {message.content}
                 </div>
-              )}
-              <div ref={bottomRef} />
-            </div>
+              </div>
+            ))}
 
-            {/* Starter suggestions */}
-            {showStarters && (
-              <div className="flex-shrink-0 px-4 pb-3 flex flex-wrap gap-1.5">
-                {STARTER_QUESTIONS.map((q) => (
+            {busy && (
+              <div className="flex justify-start">
+                <div className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-2/70 px-3.5 py-3">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint/70" />
+                  <span
+                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint/60"
+                    style={{ animationDelay: "150ms" }}
+                  />
+                  <span
+                    className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint/50"
+                    style={{ animationDelay: "300ms" }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {messages.length === 1 && !busy && (
+              <div className="space-y-2 pt-1">
+                {SUGGESTIONS.map((suggestion) => (
                   <button
-                    key={q}
-                    onClick={() => sendMessage(q)}
-                    className="text-[11px] px-2.5 py-1.5 rounded-full border border-gray-600/60 text-gray-400 hover:text-white hover:border-green-500/50 hover:bg-green-500/10 transition-all"
+                    key={suggestion}
+                    type="button"
+                    onClick={() => send(suggestion)}
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-left text-[12.5px] text-fog transition-colors hover:border-line-strong hover:text-chalk"
                   >
-                    {q}
+                    {suggestion}
+                    <ArrowRight size={13} className="shrink-0 text-mint/70" />
                   </button>
                 ))}
               </div>
             )}
-
-            {/* Input */}
-            <div className="flex-shrink-0 px-3 pb-3">
-              <div className="flex items-end gap-2 bg-gray-800/80 border border-gray-700/60 rounded-xl px-3 py-2">
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  value={input}
-                  onChange={(e) => {
-                    setInput(e.target.value);
-                    // Auto-resize
-                    e.target.style.height = "auto";
-                    e.target.style.height = Math.min(e.target.scrollHeight, 96) + "px";
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Ask about Omodolapo..."
-                  disabled={loading}
-                  className="flex-1 bg-transparent text-white placeholder-gray-500 text-sm resize-none focus:outline-none leading-relaxed py-0.5 min-h-[24px] max-h-24"
-                  style={{ height: "24px" }}
-                />
-                <button
-                  onClick={() => sendMessage(input)}
-                  disabled={loading || !input.trim()}
-                  className="w-8 h-8 rounded-lg bg-green-500 hover:bg-green-400 disabled:opacity-40 disabled:cursor-not-allowed text-gray-900 flex items-center justify-center transition-all flex-shrink-0"
-                  aria-label="Send message"
-                >
-                  <SendIcon />
-                </button>
-              </div>
-              <p className="text-center text-[10px] text-gray-600 mt-1.5">
-                RAG-powered by Groq · Context-aware responses
-              </p>
-            </div>
           </div>
-        )}
 
-        {/* ─── Floating toggle button ─────────────────────────────────────────── */}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className={`group flex items-center gap-2.5 px-4 py-3 rounded-full shadow-2xl transition-all duration-300 font-medium text-sm ${
-            open
-              ? "bg-gray-700 text-gray-300 hover:bg-gray-600 cursor-pointer"
-              : "bg-gray-900 text-white hover:bg-gray-800 border border-gray-700/60 cursor-pointer"
-          }`}
-          aria-label="Toggle chatbot"
-        >
-          <span
-            className={`transition-all duration-300 ${open ? "scale-90" : "scale-100 group-hover:scale-110"}`}
-          >
-            <BotIcon size={18} />
-          </span>
-          <span>{open ? "Close" : "Ask Omodolapo's AI"}</span>
-          {!open && (
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          )}
-        </button>
-      </div>
+          <div className="border-t border-line bg-surface-2/40 px-3 py-3">
+            {error && (
+              <p className="mb-2 flex items-start gap-1.5 text-[11px] leading-snug text-red-300">
+                <MailIcon size={12} className="mt-0.5 shrink-0" />
+                {error}
+              </p>
+            )}
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                send(input);
+              }}
+              className="flex items-center gap-2"
+            >
+              <label htmlFor="assistant-input" className="sr-only">
+                Ask a question
+              </label>
+              <input
+                id="assistant-input"
+                ref={inputRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder="Ask about his work…"
+                maxLength={600}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-ink/60 px-3 py-2 text-[12.5px] text-chalk placeholder:text-fog/50 focus:border-mint/50 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={busy || !input.trim()}
+                aria-label="Send question"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-mint text-ink transition-colors hover:bg-[#7ff0c6] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ArrowRight size={16} />
+              </button>
+            </form>
+            <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-fog/60">
+              AI · may be imperfect
+            </p>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-label={open ? "Close portfolio assistant" : "Open portfolio assistant"}
+        aria-expanded={open}
+        className="fixed bottom-5 right-4 z-[60] inline-flex items-center gap-2 rounded-full border border-mint/30 bg-mint px-4 py-3 text-[13px] font-semibold text-ink shadow-[0_18px_40px_-18px_rgba(95,233,182,0.8)] transition-transform hover:-translate-y-0.5 sm:right-5"
+      >
+        {open ? <CloseIcon size={18} /> : <ChatIcon size={18} />}
+        <span className="hidden sm:inline">{open ? "Close" : "Ask AI"}</span>
+      </button>
     </>
   );
 }

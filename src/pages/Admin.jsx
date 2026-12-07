@@ -111,7 +111,7 @@ function ProjectModal({ mode, project, onSave, onClose }) {
       <div className="bg-gray-800 border border-gray-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between p-6 border-b border-gray-700">
           <h2 className="text-xl font-bold text-white">
-            {mode === "add" ? "✨ Add New Project" : "✏️ Edit Project"}
+            {mode === "add" ? "Add New Project" : "✏️ Edit Project"}
           </h2>
           <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors text-2xl leading-none">&times;</button>
         </div>

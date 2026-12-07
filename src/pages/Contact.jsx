@@ -1,161 +1,309 @@
 import React, { useState } from "react";
+import { profile } from "../data/profile";
+import Reveal from "../components/Reveal";
+import {
+  ArrowUpRight,
+  CheckIcon,
+  CopyIcon,
+  GitHubIcon,
+  LinkedInIcon,
+  MailIcon,
+  MapPinIcon,
+  PhoneIcon,
+  WhatsAppIcon,
+} from "../components/icons";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+
+const channels = [
+  {
+    label: "Email",
+    value: profile.email,
+    href: `mailto:${profile.email}`,
+    icon: <MailIcon size={15} className="text-mint/70" />,
+  },
+  {
+    label: "Phone",
+    value: profile.phone,
+    href: `tel:${profile.phoneDial}`,
+    icon: <PhoneIcon size={15} className="text-mint/70" />,
+  },
+  {
+    label: "WhatsApp",
+    value: "Message directly",
+    href: profile.whatsapp,
+    icon: <WhatsAppIcon size={15} className="text-mint/70" />,
+  },
+  {
+    label: "LinkedIn",
+    value: "omodolapo-odushile",
+    href: profile.linkedin,
+    icon: <LinkedInIcon size={15} className="text-mint/70" />,
+  },
+  {
+    label: "GitHub",
+    value: "Farfesadee",
+    href: profile.githubRepos,
+    icon: <GitHubIcon size={15} className="text-mint/70" />,
+  },
+];
 
 export default function Contact() {
-  const [loading, setLoading] = useState(false);
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+  const [status, setStatus] = useState("idle"); // idle | sending | success | error
+  const [feedback, setFeedback] = useState("");
+  const [copied, setCopied] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (loading) return;
-    setLoading(true);
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  };
 
-    const form = new FormData(e.target);
-    const data = {
-      name: form.get("name"),
-      email: form.get("email"),
-      message: form.get("message"),
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (status === "sending") return;
+
+    const form = new FormData(event.currentTarget);
+    const payload = {
+      name: String(form.get("name") || "").trim(),
+      email: String(form.get("email") || "").trim(),
+      message: String(form.get("message") || "").trim(),
       latitude: null,
       longitude: null,
     };
 
-    try {
-      const response = await fetch(`${apiBaseUrl}/contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-      if (response.ok) {
-        alert(result.message);
-        e.target.reset();
-      } else {
-        alert("Error: " + (result.detail || "Something went wrong"));
-      }
-    } catch (err) {
-      console.error(err);
-      alert("Server error, try again later.");
+    if (!payload.name || !payload.email || !payload.message) {
+      setStatus("error");
+      setFeedback("Please fill in your name, email, and a message.");
+      return;
     }
 
-    setLoading(false);
+    setStatus("sending");
+    setFeedback("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (response.ok) {
+        setStatus("success");
+        setFeedback(
+          result.message || "Message sent. I usually reply within a day."
+        );
+        event.target.reset();
+      } else {
+        setStatus("error");
+        setFeedback(
+          result.detail ||
+            "The message did not go through. Email is the fastest fallback."
+        );
+      }
+    } catch {
+      setStatus("error");
+      setFeedback(
+        "The server could not be reached. Send it straight to my inbox instead."
+      );
+    }
   };
 
   return (
-    <section id="contact" className="py-20 bg-gray-900">
-      <div className="max-w-4xl mx-auto px-6 text-center">
-        <h2 className="text-4xl font-bold text-white mb-6">Contact</h2>
-        <p className="text-gray-400 max-w-2xl mx-auto mb-10">
-          Interested in a project, collaboration, or just want to say hello?
-          You can reach me via email, phone, WhatsApp, or through the form below.
-        </p>
+    <div className="pt-28">
+      <section className="container-page pb-20">
+        <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+          <div>
+            <p className="eyebrow">Contact</p>
+            <h1 className="mt-3 font-display text-4xl font-semibold leading-[1.04] tracking-tight text-chalk sm:text-5xl">
+              Let's talk about
+              <br />
+              <span className="text-mint">what to build next.</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-fog">
+              I am {profile.availability.toLowerCase()}, based in{" "}
+              {profile.location}, and comfortable working remotely across time
+              zones. Whether it is an AI feature, an event system, or a role on your team, send a note.
+            </p>
 
-        {/* Contact Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 mt-8 max-w-xl mx-auto text-left"
-        >
-          <input
-            type="text"
-            name="name"
-            required
-            placeholder="Your Name"
-            className="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 transition-colors"
-          />
-          <input
-            type="email"
-            name="email"
-            required
-            placeholder="Your Email"
-            className="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 transition-colors"
-          />
-          <textarea
-            name="message"
-            rows="5"
-            required
-            placeholder="Your Message"
-            className="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-xl px-4 py-3 focus:outline-none focus:border-green-500 transition-colors resize-none"
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-500 hover:bg-green-400 text-gray-900 font-semibold py-3 rounded-xl transition-all shadow-lg shadow-green-500/25 cursor-pointer disabled:opacity-60"
-          >
-            {loading ? "Sending..." : "Send Message"}
-          </button>
-        </form>
+            <div className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-mint/25 bg-mint/[0.06] px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-mint">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint animate-pulse-dot" />
+              Replies within one business day
+            </div>
 
-        {/* Contact Details */}
-        <div className="mt-16 space-y-5 text-lg text-gray-300">
+            <dl className="mt-9 divide-y divide-line border-y border-line">
+              {channels.map(({ label, value, href, icon }) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-4 py-3.5"
+                >
+                  <dt className="inline-flex items-center gap-2.5 text-[13px] text-fog">
+                    {icon}
+                    {label}
+                  </dt>
+                  <dd className="text-right">
+                    <a
+                      href={href}
+                      target={href.startsWith("http") ? "_blank" : undefined}
+                      rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                      className="inline-flex items-center gap-1.5 text-[13px] text-chalk transition-colors hover:text-mint"
+                    >
+                      <span className="max-w-[220px] truncate">{value}</span>
+                      <ArrowUpRight size={13} className="text-fog" />
+                    </a>
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-          {/* Phone */}
-          <div className="flex justify-center items-center gap-3">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-6 h-6 text-green-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeWidth="2"
-                d="M3 5l2-2 4 4-2 2a12 12 0 006 6l2-2 4 4-2 2c-3.2 1.4-11-6.4-12.4-9.6z"
-              />
-            </svg>
-            <a href="tel:+2348101143265" className="hover:text-green-400 hover:underline">
-              +234 810 114 3265
-            </a>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href={`mailto:${profile.email}`}
+                className="inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-[#7ff0c6]"
+              >
+                <MailIcon size={16} />
+                Email me
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-3 text-[13px] font-medium text-chalk transition-colors hover:border-line-strong"
+              >
+                {copied ? (
+                  <>
+                    <CheckIcon size={15} className="text-mint" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <CopyIcon size={15} />
+                    Copy address
+                  </>
+                )}
+              </button>
+            </div>
+
+            <p className="mt-6 inline-flex items-center gap-2 font-mono text-[11px] text-fog/80">
+              <MapPinIcon size={13} className="text-mint/60" />
+              {profile.location} · {profile.timezone}
+            </p>
           </div>
 
-          {/* WhatsApp */}
-          <div className="flex justify-center items-center gap-3">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-7 h-7 text-green-400"
-              viewBox="0 0 32 32"
-              fill="currentColor"
-            >
-              <path d="M16 3a13 13 0 00-11 20l-2 6 6-2A13 13 0 1016 3zm0 4a9 9 0 110 18 9 9 0 010-18zm4.8 11.8c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.6.1c-.2.2-.7.8-.9 1-.2.2-.3.2-.5.1s-1-.4-1.9-1.2c-.7-.6-1.2-1.4-1.4-1.6-.1-.2 0-.3.1-.5l.7-.8c.1-.2.1-.3 0-.5l-1-2.4c-.2-.6-.4-.6-.6-.6h-.5c-.2 0-.5.1-.7.3s-1 1-1 2.5 1 2.9 1.1 3.1c.1.2 2 3.3 4.9 4.6 2.9 1.4 2.9.9 3.4.8.5-.1 1.7-.7 2-1.4.3-.7.3-1.3.2-1.4z" />
-            </svg>
-            <a
-              href="https://wa.me/2348101143265"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-green-400 hover:underline"
-            >
-              WhatsApp Chat
-            </a>
+          <div>
+            <Reveal>
+              <div className="rounded-2xl border border-line bg-surface p-6 sm:p-8">
+                <h2 className="font-display text-xl font-semibold text-chalk">
+                  Send a message
+                </h2>
+                <p className="mt-1.5 text-[13px] text-fog">
+                  Delivered to my inbox and stored securely.
+                </p>
+
+                <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="contact-name"
+                        className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.16em] text-fog"
+                      >
+                        Name
+                      </label>
+                      <input
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        placeholder="Your name"
+                        className="w-full rounded-xl border border-line bg-ink/60 px-3.5 py-2.5 text-[13.5px] text-chalk placeholder:text-fog/50 focus:border-mint/50 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="contact-email"
+                        className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.16em] text-fog"
+                      >
+                        Email
+                      </label>
+                      <input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        placeholder="you@company.com"
+                        className="w-full rounded-xl border border-line bg-ink/60 px-3.5 py-2.5 text-[13.5px] text-chalk placeholder:text-fog/50 focus:border-mint/50 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-message"
+                      className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.16em] text-fog"
+                    >
+                      Message
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      name="message"
+                      rows={6}
+                      required
+                      placeholder="What are you building, and where could I help?"
+                      className="w-full resize-y rounded-xl border border-line bg-ink/60 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-chalk placeholder:text-fog/50 focus:border-mint/50 focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={status === "sending"}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-[#7ff0c6] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {status === "sending" ? "Sending…" : "Send message"}
+                    {status !== "sending" && <ArrowUpRight size={15} />}
+                  </button>
+
+                  {feedback && (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className={`rounded-xl border p-3.5 text-[12.5px] leading-relaxed ${
+                        status === "success"
+                          ? "border-mint/25 bg-mint/[0.06] text-mint"
+                          : "border-red-400/25 bg-red-400/[0.05] text-red-300"
+                      }`}
+                    >
+                      {feedback}
+                      {status === "error" && (
+                        <>
+                          {" "}
+                          <a
+                            href={`mailto:${profile.email}`}
+                            className="underline underline-offset-2 hover:text-chalk"
+                          >
+                            {profile.email}
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-[11.5px] leading-relaxed text-fog/70">
+                    Your details are used only to reply to this message.
+                  </p>
+                </form>
+              </div>
+            </Reveal>
           </div>
         </div>
-
-        {/* Social Links */}
-        <div className="mt-12 flex justify-center gap-8">
-
-          {/* GitHub */}
-          <a
-            href="https://github.com/Farfesadee?tab=repositories"
-            target="_blank"
-            rel="noreferrer"
-            className="text-gray-400 hover:text-white transition"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 .5C5.7.5.5 5.7.5 12a11.5 11.5 0 008 11c.6.1.8-.2.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.2-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 .1 1.7.8 1.7.8 2 .3 3.4-.7 3.4-.7-.1-.8-.2-1.4-.2-1.4-2.3-.3-4.7-1.2-4.7-5.4 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.5.1-3 0 0 .9-.3 3 1.1a9.6 9.6 0 015.5 0c2.1-1.4 3-1.1 3-1.1.6 1.5.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.2-2.4 5.1-4.7 5.4 0 .1-.1.7-.2 1.4 0 0 1.4 1 3.4.7 0 0 .7-.7 1.7-.8 0 0 .6-1 1.7-1.1 0 0 1.1 0 .1.7 0 0-.7.4-1.2 1.6 0 0-.7 2.3-4 1.6v2c0 .4.2.7.8.6a11.5 11.5 0 008-11C23.5 5.7 18.3.5 12 .5z" />
-            </svg>
-          </a>
-
-          {/* LinkedIn */}
-          <a
-            href="https://www.linkedin.com/in/omodolapo-odushile-8a9494383"
-            target="_blank"
-            rel="noreferrer"
-            className="text-gray-400 hover:text-blue-400 transition"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.5 7h4V24h-4V7zm7 0h4v2.4h.1c.6-1.2 2-2.4 4.2-2.4 4.5 0 5.3 3 5.3 6.9V24h-4V14.4c0-2.3 0-5.3-3.2-5.3-3.2 0-3.7 2.5-3.7 5.1V24h-4V7z" />
-            </svg>
-          </a>
-        </div>
-
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

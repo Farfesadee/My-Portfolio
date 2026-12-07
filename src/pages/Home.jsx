@@ -1,172 +1,432 @@
-import { useState, useEffect } from "react";
-import profile from "../assets/profile.jpg";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import profilePhoto from "../assets/profile.jpg";
+import {
+  capabilities,
+  experience,
+  profile,
+  stats,
+} from "../data/profile";
+import { useProjects } from "../hooks/useProjects";
+import ProjectCard from "../components/ProjectCard";
+import Reveal from "../components/Reveal";
+import SectionHeading from "../components/SectionHeading";
+import {
+  AgentIcon,
+  ArrowRight,
+  ArrowUpRight,
+  AutomationIcon,
+  DataIcon,
+  DownloadIcon,
+  GitHubIcon,
+  LinkedInIcon,
+  MailIcon,
+  MapPinIcon,
+  StackIcon,
+  WhatsAppIcon,
+} from "../components/icons";
 
-const titles = [
-  "AI Developer",
-  "Full-Stack Web Developer",
-  "Frontend Engineer (React)",
-  "Backend Developer (FastAPI)",
-  "Software Developer",
+const capabilityIcons = {
+  agent: AgentIcon,
+  stack: StackIcon,
+  data: DataIcon,
+  automation: AutomationIcon,
+};
+
+const stack = [
+  "Python",
+  "FastAPI",
+  "LangChain",
+  "LangGraph",
+  "Agentic RAG",
+  "React",
+  "Tailwind CSS",
+  "Supabase",
+  "PostgreSQL",
+  "FAISS",
+  "Qdrant",
+  "Google Gemini",
+  "Groq",
+  "Redis",
+  "Celery",
+  "Twilio",
 ];
 
-const GitHubIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-  </svg>
-);
-
-const LinkedInIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-  </svg>
-);
-
-const WhatsAppIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
-    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/>
-  </svg>
-);
-
 export default function Home() {
-  const [index, setIndex] = useState(0);
+  const { projects } = useProjects();
+  const [roleIndex, setRoleIndex] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % titles.length);
-    }, 3000);
-    return () => clearInterval(interval);
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+    const timer = setInterval(() => {
+      setRoleIndex((index) => (index + 1) % profile.roles.length);
+    }, 3200);
+    return () => clearInterval(timer);
   }, []);
 
+  const featured = useMemo(() => {
+    const preferred = projects.filter((p) => [1, 2, 4].includes(p.id));
+    return (preferred.length ? preferred : projects).slice(0, 3);
+  }, [projects]);
+
   return (
-    <section className="relative bg-gray-900 text-white min-h-screen flex items-center overflow-hidden">
+    <div>
+      {/* ---------------------------------------------------------------- Hero */}
+      <section className="relative overflow-hidden pt-[68px]">
+        <div className="pointer-events-none absolute inset-0 grid-lines" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute -top-32 right-[-15%] h-[460px] w-[460px] rounded-full bg-mint/10 blur-[130px]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute bottom-0 left-[-10%] h-[360px] w-[360px] rounded-full bg-ice/[0.06] blur-[120px]"
+          aria-hidden="true"
+        />
 
-      {/* Subtle gradient blobs */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-green-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-green-600/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none" />
+        <div className="container-page relative flex min-h-[calc(100vh-68px)] flex-col justify-center py-16 md:py-20">
+          <div className="grid items-center gap-14 lg:grid-cols-[1.12fr_0.88fr]">
+            <div>
+              <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-surface/70 py-1.5 pl-2 pr-3.5 text-[12px] text-fog">
+                <span className="relative grid h-5 w-5 place-items-center">
+                  <span className="h-2 w-2 rounded-full bg-mint animate-pulse-dot" />
+                </span>
+                {profile.availabilityShort} · junior AI & full-stack roles
+              </div>
 
-      <div className="relative max-w-6xl mx-auto px-6 py-32 flex flex-col md:flex-row items-center gap-16 w-full">
+              <h1 className="mt-7 font-display text-[clamp(2.6rem,6.2vw,4.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-chalk">
+                Omodolapo
+                <br />
+                <span className="text-mint text-glow">Odushile</span>
+                <span className="text-chalk/30">.</span>
+              </h1>
 
-        {/* LEFT SIDE */}
-        <div className="flex-1">
+              <div className="mt-6 h-7 overflow-hidden">
+                <p
+                  key={roleIndex}
+                  className="fade-up font-mono text-[13px] uppercase tracking-[0.16em] text-ice/90"
+                >
+                  {profile.roles[roleIndex]}
+                </p>
+              </div>
 
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 bg-green-500/10 border border-green-500/30 text-green-400 text-sm font-medium px-4 py-1.5 rounded-full mb-6">
-            <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-            Available for hire
-          </div>
+              <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-fog">
+                {profile.intro}
+              </p>
 
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-            Hi, I'm{" "}
-            <span className="text-green-400">Omodolapo</span>
-            <br />
-            <span className="text-green-400">Odushile</span>
-          </h1>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/projects"
+                  className="group inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink shadow-[0_16px_40px_-16px_rgba(95,233,182,0.6)] transition-all hover:bg-[#7ff0c6] hover:shadow-[0_18px_46px_-14px_rgba(95,233,182,0.55)]"
+                >
+                  View selected work
+                  <ArrowRight
+                    size={16}
+                    className="transition-transform group-hover:translate-x-0.5"
+                  />
+                </Link>
+                <a
+                  href={profile.resume}
+                  download
+                  className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface/60 px-5 py-3 text-sm font-medium text-chalk transition-colors hover:border-line-strong hover:bg-surface"
+                >
+                  <DownloadIcon size={16} />
+                  Download CV
+                </a>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-1.5 px-2 py-3 text-sm font-medium text-fog transition-colors hover:text-chalk"
+                >
+                  Get in touch
+                  <ArrowUpRight size={15} />
+                </Link>
+              </div>
 
-          {/* Animated Job Title */}
-          <div className="h-12 mt-5 overflow-hidden">
-            <h2
-              key={index}
-              className="text-xl md:text-2xl font-semibold text-gray-300 animate-fadeSlide"
-            >
-              {titles[index]}
-            </h2>
-          </div>
-
-          <p className="mt-6 text-lg text-gray-400 max-w-lg leading-relaxed">
-            I build clean, fast, and intelligent applications using{" "}
-            <span className="text-green-400 font-medium">React</span>,{" "}
-            <span className="text-green-400 font-medium">FastAPI</span>, and{" "}
-            <span className="text-green-400 font-medium">Python</span>. Turning ideas into real products.
-          </p>
-
-          {/* Social Icons */}
-          <div className="mt-8 flex items-center gap-4">
-            <a
-              href="https://github.com/Farfesadee?tab=repositories"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-11 h-11 flex items-center justify-center rounded-xl bg-gray-800 border border-gray-700 text-gray-400 hover:text-white hover:border-green-500 hover:bg-gray-700 transition-all duration-200"
-              aria-label="GitHub"
-            >
-              <GitHubIcon />
-            </a>
-            <a
-              href="https://www.linkedin.com/in/omodolapo-odushile-8a9494383"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-11 h-11 flex items-center justify-center rounded-xl bg-gray-800 border border-gray-700 text-gray-400 hover:text-blue-400 hover:border-blue-500 hover:bg-gray-700 transition-all duration-200"
-              aria-label="LinkedIn"
-            >
-              <LinkedInIcon />
-            </a>
-            <a
-              href="https://wa.me/2348101143265"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-11 h-11 flex items-center justify-center rounded-xl bg-gray-800 border border-gray-700 text-gray-400 hover:text-green-400 hover:border-green-500 hover:bg-gray-700 transition-all duration-200"
-              aria-label="WhatsApp"
-            >
-              <WhatsAppIcon />
-            </a>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link
-              to="/projects"
-              className="bg-green-500 hover:bg-green-400 text-gray-900 font-semibold px-6 py-3 rounded-xl shadow-lg shadow-green-500/25 transition-all duration-200 hover:-translate-y-0.5"
-            >
-              View Projects
-            </Link>
-            <a
-              href="/resume.pdf"
-              download
-              className="border border-green-500 text-green-400 hover:bg-green-500 hover:text-gray-900 font-semibold px-6 py-3 rounded-xl transition-all duration-200 hover:-translate-y-0.5"
-            >
-              Download CV
-            </a>
-            <Link
-              to="/contact"
-              className="border border-gray-600 text-gray-300 hover:border-gray-400 hover:text-white font-semibold px-6 py-3 rounded-xl transition-all duration-200 hover:-translate-y-0.5"
-            >
-              Contact Me
-            </Link>
-          </div>
-        </div>
-
-        {/* RIGHT SIDE — IMAGE */}
-        <div className="flex justify-center md:justify-end flex-1">
-          <div className="relative float">
-            {/* Glow ring */}
-            <div className="absolute inset-0 rounded-[28px] bg-gradient-to-br from-green-500/30 to-transparent blur-xl scale-110 pointer-events-none" />
-            <div className="relative p-1.5 rounded-[28px] bg-gradient-to-br from-green-500/60 via-gray-700/40 to-gray-800/80 shadow-2xl glow-pulse">
-              <div className="bg-gray-900/60 rounded-[26px] p-2">
-                <img
-                  src={profile}
-                  alt="Omodolapo Odushile — Full-Stack Developer"
-                  className="w-72 h-80 object-cover object-top rounded-[22px] shadow-lg"
-                />
+              <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 font-mono text-[11.5px] text-fog">
+                <span className="inline-flex items-center gap-2">
+                  <MapPinIcon size={14} className="text-mint/70" />
+                  {profile.location}
+                </span>
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex items-center gap-2 transition-colors hover:text-chalk"
+                >
+                  <MailIcon size={14} className="text-mint/70" />
+                  {profile.email}
+                </a>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={profile.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub profile"
+                    className="transition-colors hover:text-chalk"
+                  >
+                    <GitHubIcon size={16} />
+                  </a>
+                  <a
+                    href={profile.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn profile"
+                    className="transition-colors hover:text-chalk"
+                  >
+                    <LinkedInIcon size={16} />
+                  </a>
+                  <a
+                    href={profile.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="WhatsApp"
+                    className="transition-colors hover:text-chalk"
+                  >
+                    <WhatsAppIcon size={16} />
+                  </a>
+                </div>
               </div>
             </div>
-            {/* Floating badge */}
-            <div className="absolute -bottom-4 -left-6 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 shadow-xl">
-              <p className="text-xs text-gray-400">Tech Stack</p>
-              <p className="text-sm font-semibold text-white mt-0.5">React · FastAPI · AI/ML</p>
+
+            <div className="relative mx-auto w-full max-w-[370px] lg:mx-0 lg:justify-self-end">
+              <div
+                className="pointer-events-none absolute -inset-6 rounded-[36px] bg-[radial-gradient(circle_at_40%_30%,rgba(95,233,182,0.20),transparent_62%)] blur-2xl"
+                aria-hidden="true"
+              />
+              <div className="relative rounded-[28px] border border-line bg-surface/80 p-2.5 shadow-[0_50px_120px_-50px_rgba(0,0,0,1)]">
+                <img
+                  src={profilePhoto}
+                  alt="Omodolapo Odushile"
+                  className="h-[360px] w-full rounded-[20px] object-cover object-top sm:h-[400px]"
+                />
+                <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-3.5">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-fog">
+                    Lagos, Nigeria
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-mint/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+                    Available
+                  </span>
+                </div>
+              </div>
+
+              <div className="absolute -bottom-7 left-1/2 w-[86%] -translate-x-1/2 rounded-xl border border-line bg-ink/95 px-4 py-3 shadow-xl backdrop-blur-md">
+                <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-fog">
+                  Focus
+                </span>
+                <p className="mt-1.5 text-[13.5px] leading-snug text-chalk">
+                  Agentic RAG · LLM tooling
+                </p>
+                <p className="mt-1 font-mono text-[10.5px] text-fog">
+                  FastAPI · React · Supabase
+                </p>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-      </div>
+      {/* ------------------------------------------------------------- Metrics */}
+      <section className="container-page">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-4">
+          {stats.map((stat, index) => (
+            <Reveal
+              key={stat.label}
+              delay={index * 60}
+              className="bg-surface px-5 py-6 sm:px-6"
+            >
+              <p className="font-display text-3xl font-semibold tracking-tight text-chalk">
+                {stat.value}
+              </p>
+              <p className="mt-2 text-[12.5px] font-medium text-chalk/85">
+                {stat.label}
+              </p>
+              <p className="mt-1 font-mono text-[10.5px] text-fog/80">{stat.note}</p>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-gray-500 animate-bounce">
-        <span className="text-xs tracking-widest uppercase">Scroll</span>
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </div>
+      {/* --------------------------------------------------------------- Stack */}
+      <section className="relative mt-16 overflow-hidden border-y border-line py-5">
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-ink to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-ink to-transparent" />
+        <div className="flex w-max animate-marquee gap-10">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 items-center gap-10" aria-hidden={copy === 1}>
+              {stack.map((item) => (
+                <span
+                  key={`${copy}-${item}`}
+                  className="whitespace-nowrap font-mono text-[11.5px] uppercase tracking-[0.18em] text-fog/70"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
 
-    </section>
+      {/* -------------------------------------------------------- Selected work */}
+      <section className="container-page pt-20 sm:pt-24">
+        <Reveal>
+          <SectionHeading
+            eyebrow="Portfolio"
+            title="Selected work"
+            description="Production systems for event operations and AI products built around retrieval, tool use, and real user constraints."
+            action={
+              <Link
+                to="/projects"
+                className="group inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[13px] font-medium text-chalk transition-colors hover:border-line-strong"
+              >
+                All {projects.length} projects
+                <ArrowRight
+                  size={14}
+                  className="text-mint transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            }
+          />
+        </Reveal>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {featured.map((project, index) => (
+            <Reveal key={project.id} delay={index * 70}>
+              <ProjectCard
+                project={project}
+                index={index + 1}
+                className="h-full"
+              />
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* --------------------------------------------------------- Capabilities */}
+      <section className="container-page pt-20 sm:pt-24">
+        <Reveal>
+          <SectionHeading
+            eyebrow="Capabilities"
+            title="What I take ownership of"
+            description="The work spans model behaviour, API design, and the interface an operator actually uses."
+          />
+        </Reveal>
+
+        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          {capabilities.map((item, index) => {
+            const Icon = capabilityIcons[item.icon] || StackIcon;
+            return (
+              <Reveal key={item.title} delay={(index % 2) * 70}>
+                <div className="group h-full rounded-2xl border border-line bg-surface/60 p-6 transition-colors duration-300 hover:border-line-strong hover:bg-surface">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface-2 text-mint">
+                      <Icon size={17} />
+                    </span>
+                    <h3 className="font-display text-lg font-semibold text-chalk">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="mt-4 text-[13.5px] leading-relaxed text-fog">
+                    {item.summary}
+                  </p>
+                  <ul className="mt-4 space-y-1.5">
+                    {item.points.map((point) => (
+                      <li
+                        key={point}
+                        className="font-mono text-[11px] text-fog/80"
+                      >
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------ Experience */}
+      <section className="container-page pt-20 sm:pt-24">
+        <Reveal>
+          <SectionHeading
+            eyebrow="Experience"
+            title="Where the work was done"
+            description="Client systems, AI training data, and teaching. The through-line is shipping things people rely on."
+            action={
+              <Link
+                to="/about"
+                className="group inline-flex items-center gap-2 text-[13px] font-medium text-fog transition-colors hover:text-chalk"
+              >
+                Full experience
+                <ArrowRight
+                  size={14}
+                  className="text-mint transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
+            }
+          />
+        </Reveal>
+
+        <div className="mt-10 divide-y divide-line border-y border-line">
+          {experience.slice(0, 3).map((job, index) => (
+            <Reveal key={`${job.company}-${job.period}`} delay={index * 60}>
+              <div className="grid gap-3 py-6 md:grid-cols-[1fr_auto] md:items-baseline">
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-chalk">
+                    {job.role}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-fog">
+                    {job.company} · {job.location}
+                  </p>
+                </div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fog/80 md:text-right">
+                  {job.period}
+                </p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ CTA */}
+      <section className="container-page py-20 sm:py-24">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-surface p-8 sm:p-12">
+            <div
+              className="pointer-events-none absolute -right-20 -top-24 h-[320px] w-[320px] rounded-full bg-mint/10 blur-[100px]"
+              aria-hidden="true"
+            />
+            <div className="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-xl">
+                <p className="eyebrow">Next</p>
+                <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-chalk sm:text-4xl">
+                  Building something that needs an AI engineer?
+                </h2>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-fog">
+                  {profile.availability}. I am based in {profile.location} and work
+                  remotely with teams across time zones.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-[#7ff0c6]"
+                >
+                  <MailIcon size={16} />
+                  Start a conversation
+                </a>
+                <a
+                  href={profile.resume}
+                  download
+                  className="inline-flex items-center gap-2 rounded-xl border border-line px-5 py-3 text-sm font-medium text-chalk transition-colors hover:border-line-strong"
+                >
+                  <DownloadIcon size={16} />
+                  CV
+                </a>
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+    </div>
   );
 }
